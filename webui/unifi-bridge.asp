@@ -338,7 +338,15 @@ function startUpdateRequest(operation, branch) {
     document.getElementById("update_desc").textContent = message;
     document.getElementById("update_progress_box").style.display = "none";
   }
-  submitUpdateAction(function() { fail("Could not contact the router. Retry the " + operation + " request."); });
+  submitUpdateAction(function() {
+    if (activeUpdateRequest !== request) return;
+    if (operation === "check") {
+      fail("Could not contact the router. Retry the check request.");
+      return;
+    }
+    document.getElementById("update_desc").textContent =
+      "Install response was lost. Checking this request ID for the outcome.";
+  });
   if (activeUpdateRequest !== request) return;
   updatePollingTimer = setInterval(function() {
     if (Date.now() - request.started > (operation === "check" ? 45000 : 300000)) {
@@ -1070,7 +1078,8 @@ function loadStatus() {
     document.getElementById("cluster_snapshot_age").textContent = lastClusterData ? "Cluster refresh failed · previous snapshot " + relativeAge(lastClusterData.updated_at) : "Cluster snapshot unavailable";
   });
   loadSnapshot("watchdog.js", "unifiBridgeWatchdog", function(w) {
-    document.getElementById("health_recovery").textContent = (w.reason || "Unknown") + " · " + relativeAge(w.updated_at);
+    document.getElementById("health_recovery").textContent = (w.reason || "Unknown") +
+      (w.mapping_warning ? " · " + w.mapping_warning : "") + " · " + relativeAge(w.updated_at);
   }, function() {
     document.getElementById("health_recovery").textContent = "Watchdog status unavailable";
   });

@@ -701,15 +701,16 @@ func main() {
 			}
 		}
 
-		health.LastSuccess = time.Now()
-		health.LastInformError = ""
+		logHeartbeat := health.recordInformSuccess(time.Now())
 		if !eventAt.IsZero() {
 			elapsed := health.LastSuccess.Sub(eventAt).Milliseconds()
 			health.Performance.RoamToInformMS = &elapsed
 		}
-		respType, _ := respPacket.Payload["_type"].(string)
-		logEvent("[unifi-bridge] Heartbeat ok (%s) | stations: %d | mode: %s",
-			respType, totalStations, stateMgr.GetMode())
+		if logHeartbeat {
+			respType, _ := respPacket.Payload["_type"].(string)
+			logEvent("[unifi-bridge] Heartbeat ok (%s) | stations: %d | mode: %s",
+				respType, totalStations, stateMgr.GetMode())
+		}
 
 		return nil
 	}
