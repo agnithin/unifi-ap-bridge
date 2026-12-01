@@ -10,6 +10,31 @@ import (
 	"github.com/agnithin/unifi-ap-bridge/pkg/inform"
 )
 
+func TestInformSuccessTracksEveryExchangeAndLogsRecovery(t *testing.T) {
+	h := &exchangeHealth{}
+	start := time.Unix(1_000, 0)
+	recovery := start.Add(20 * time.Second)
+	for _, step := range []struct {
+		at      time.Time
+		failure string
+		wantLog bool
+	}{
+		{start, "", true},
+		{start.Add(10 * time.Second), "", false},
+		{recovery, "Controller request failed", true},
+		{recovery.Add(heartbeatLogInterval - time.Second), "", false},
+		{recovery.Add(heartbeatLogInterval), "", true},
+	} {
+		h.LastInformError = step.failure
+		if h.recordInformSuccess(step.at) != step.wantLog {
+			t.Errorf("unexpected logging decision at %s", step.at)
+		}
+		if h.LastSuccess != step.at || h.LastInformError != "" {
+			t.Errorf("inform health did not reflect success at %s", step.at)
+		}
+	}
+}
+
 func TestAdoptionRecoveryRequiresConsecutiveRejections(t *testing.T) {
 	for _, interruption := range []error{nil, errors.New("timeout"), &inform.HTTPError{StatusCode: 400}, &inform.HTTPError{StatusCode: 503}} {
 		h := &exchangeHealth{}

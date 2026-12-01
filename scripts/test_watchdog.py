@@ -67,10 +67,10 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
 
-    def process(self, pid="123", start="555"):
+    def process(self, pid="123", start="555", name="unifi-bridge"):
         (self.proc / pid).mkdir(exist_ok=True)
         tail = ["1"] * 18 + [start]
-        (self.proc / pid / "stat").write_text(f"{pid} (unifi-bridge) S " + " ".join(tail))
+        (self.proc / pid / "stat").write_text(f"{pid} ({name}) S " + " ".join(tail))
         self.pidfile.write_text(pid)
         self.alive.write_text("yes")
 
@@ -96,6 +96,42 @@ class WatchdogTests(unittest.TestCase):
         self.pidfile.unlink()
         self.run_watchdog()
         self.assertFalse(self.launches.exists())
+
+    def test_expired_and_future_samples_preserve_restart_backoff(self):
+        self.process()
+        state = self.tmpfs / "unifi-bridge-watchdog-state"
+        state.write_text("2 2000 700\n")
+        for sample_time in (800, 1200):
+            with self.subTest(sample_time=sample_time):
+                self.status.write_text(
+                    f'window.unifiBridgeStatus = {{"pid":123,"sample_updated_at":{sample_time},"sample_fresh":true}};'
+                )
+                self.run_watchdog()
+                self.assertEqual(state.read_text(), "2 2000 700\n")
+        self.assertIn("Waiting for a fresh sample", self.status.with_name("watchdog.js").read_text())
+        self.env["NOW"] = "1400"
+        self.run_watchdog()
+        self.assertIn("Restart backoff active", self.status.with_name("watchdog.js").read_text())
+        self.assertFalse(self.launches.exists())
+
+    def test_process_identity_uses_field_after_final_parenthesis(self):
+        self.process(name="bridge) worker")
+        self.run_watchdog()
+        observed = self.tmpfs / "unifi-bridge-watchdog-observed"
+        self.assertEqual(observed.read_text().split(), ["123", "555", "1000"])
+
+    def test_watchdog_reports_unusable_identity_and_duplicate_processes(self):
+        self.process(start="invalid")
+        for pid_list, reason in (("123", "Bridge process identity unavailable"),
+                                 ("123 456", "Multiple bridge processes")):
+            with self.subTest(pid_list=pid_list):
+                self.pidfile.write_text(pid_list)
+                result = subprocess.run(["sh", str(self.script)], env=self.env,
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 1)
+                report = self.status.with_name("watchdog.js").read_text()
+                self.assertIn(reason, report)
+                self.assertIn('"mapping_warning":"WLAN mapping refresh failed', report)
 
     def test_stale_same_process_gets_grace_then_targeted_recovery(self):
         self.process()

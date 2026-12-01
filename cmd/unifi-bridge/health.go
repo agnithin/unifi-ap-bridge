@@ -25,7 +25,21 @@ type exchangeHealth struct {
 	LastFullSample     time.Time
 	Performance        exchangePerformance
 
-	rejections int
+	rejections       int
+	lastHeartbeatLog time.Time
+}
+
+const heartbeatLogInterval = 5 * time.Minute
+
+func (h *exchangeHealth) recordInformSuccess(now time.Time) bool {
+	logHeartbeat := h.lastHeartbeatLog.IsZero() || h.LastInformError != "" ||
+		now.Sub(h.lastHeartbeatLog) >= heartbeatLogInterval
+	h.LastSuccess = now
+	h.LastInformError = ""
+	if logHeartbeat {
+		h.lastHeartbeatLog = now
+	}
+	return logHeartbeat
 }
 
 // Repeated authentication/not-found responses trigger a diagnostic only.
