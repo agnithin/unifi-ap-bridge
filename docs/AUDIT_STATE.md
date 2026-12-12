@@ -1,7 +1,7 @@
 # UniFi AP Bridge — Operational State & Status
 
-> **Current delivery status — 2026-11-20 PST:**
-> - **Main and Node:** Both APs running `v1.2.17`, adopted and `Active (GCM)`, with sub-second fast roaming telemetry active, fresh successful informs, and zero sample-stage errors.
+> **Current delivery status — 2026-12-12 PST:**
+> - **Main and Node:** Both APs running `v1.2.18` (+ PR #3 update tracking and watchdog diagnostics merged to `main`), adopted and `Active (GCM)`, with sub-second fast roaming telemetry active, fresh successful informs, and zero sample-stage errors.
 > - **Operational & Recovery Hardening (PR #2 / v1.2.17):** Adoption reset clears both generations under lifecycle lock; read-only diagnostics (`doctor`); watchdog process-start identity checks with PID reuse immunity; bounded validated WLAN mapping refreshes (`-refresh-wlan-mapping`); fast roaming telemetry burst coalescing and wireless-only sample reuse; WebUI multi-dimensional health breakdown; single-AP staging (`apply-local`); independent client-side Wi-Fi health probe (`scripts/ops/wifi_health_probe.py`).
 > - **Code Security & Reliability Audit (Nov 13, 2026):** Fixed controller trust boundary (strict GCM check on all adopted state replies), MAC-filter transaction snapshotting and reverse-order rollback across all touched interfaces, adoption persistence with unique temporary files and atomic generational backups, wire JSON limit enforcement and redirect refusal, syslog rotation and split line handling, and expanded CI race coverage.
 > - **Modern UniFi RFC 4122 UUID Support (F8):** Fully compliant with UniFi Network 11 UUID WLAN identifiers; controller UUID validation warnings permanently eliminated.
@@ -103,7 +103,11 @@ ssh nithin@10.100.1.10 '/jffs/addons/unifi-bridge/sync_nodes.sh status'
 - **WLAN Mapping Automation (F8):** Modern RFC 4122 UUID support in `v1.2.13`. Automated 5-minute watchdog pull from CT107 Ops Broker (`/api/v1/network/aps/wlan-mapping`) active on both APs with atomic zero-wear `cmp -s` updates.
 
 ### Session Handoff Summary
-- **Current Live Deployment:** `v1.2.17`, adopted and active GCM on both APs (`10.100.1.10` and `10.100.1.11`), with real-time sub-second fast roaming telemetry, multi-generation adoption recovery, and diagnostic inspection.
-- **Audit Findings Implemented (PR #2):** Completed and released in `v1.2.17`.
+- **Current Live Deployment:** `v1.2.18` (PR #1, PR #2, and PR #3 merged to `main`), adopted and active GCM on both APs (`10.100.1.10` and `10.100.1.11`), with real-time sub-second fast roaming telemetry, multi-generation adoption recovery, and diagnostic inspection.
+- **Audit Findings Implemented (PR #1–#3):** Completed and merged to `main`.
 - **Live Cleanup Completed:** Verified all wireless interfaces on both APs have `macmode: 0` (clean unhindered Broadcom operation).
-- **All Hardening Deployed:** Filter snapshot/rollback (A1, F2), radio `isup` probe (F7), watchdog stale lock eviction & PID reuse protection (F4, PR #2), state persistence durability with unique tmpfiles and generational backup (A2, F6), transport error safety and GCM gate (A3-A5, F5), syslog follower inode rotation handling (A6, Task 4), WLAN mapping bounded refresh with automated sync (F8, PR #2), fast roaming burst coalescing & wireless sample reuse (PR #2), and formalized provisioning boundary (F3). All Go and Python tests passing 100%.
+- **All Hardening Deployed:** Filter snapshot/rollback (A1, F2), radio `isup` probe (F7), watchdog stale lock eviction & PID reuse protection (F4, PR #2, PR #3), state persistence durability with unique tmpfiles and generational backup (A2, F6), transport error safety and GCM gate (A3-A5, F5), syslog follower inode rotation handling (A6, Task 4), WLAN mapping bounded refresh with automated sync (F8, PR #2), fast roaming burst coalescing & wireless sample reuse (PR #2), and formalized provisioning boundary (F3). All Go and Python tests passing 100%.
+- **Pending Upstream Tracking (`r80xcore/mervlan` — 2 Open PRs):**
+  - **[r80xcore/mervlan#56](https://github.com/r80xcore/mervlan/pull/56)** (`fix/node-boot-fail-closed`): Autonomous node AP boot (`TEMPLATE_SERVICES`) and fail-closed cleanup error handling. Already deployed locally on Main/Node; awaiting upstream merge.
+  - **[r80xcore/mervlan#61](https://github.com/r80xcore/mervlan/pull/61)** (`fix/nvram-inventory-tmp-cleanup`): Fixes `/tmp/mervlan_tmp/` `nvram_inventory.*` tmpfs leak on short-lived callers + conservative orphan pruning. Maintainer queued for testbuild &rarr; `dev` ahead of #56.
+  - See [VLAN Security Architecture §5](VLAN_SECURITY_ARCHITECTURE.md#5-pending-upstream-prs--follow-up-tracking) for the post-merge AP re-sync and branch cleanup checklist.

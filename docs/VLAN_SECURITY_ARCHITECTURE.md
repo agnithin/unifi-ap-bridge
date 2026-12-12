@@ -173,4 +173,23 @@ REPORT hw=RT-AX95Q boot=1 addon=active  event=active cron=present is_node=no  ma
 # Node AP (10.100.1.11)
 REPORT hw=RT-AX95Q boot=1 addon=node-on event=active cron=present is_node=yes mac_shield=on(51)
 ```
+
+---
+
+## 5. Pending Upstream PRs & Follow-Up Tracking
+
+Two upstream fixes remain open against `r80xcore/mervlan` (`dev` branch) and must be tracked until merged and re-synced to the live APs:
+
+| PR | Branch (`agnithin/mervlan`) | Scope | Current Upstream Status |
+|---|---|---|---|
+| **[r80xcore/mervlan#56](https://github.com/r80xcore/mervlan/pull/56)** | `fix/node-boot-fail-closed` | Autonomous node AP boot (`TEMPLATE_SERVICES` injection on `nodeenable`) and fail-closed cleanup error handling (`mervlan_boot.sh`) | Open — maintainer (`r80xcore`) noted system-wide fixes are being finished first, then #56 will be evaluated for merge. Already deployed locally on Main (`10.100.1.10`) and Node (`10.100.1.11`). |
+| **[r80xcore/mervlan#61](https://github.com/r80xcore/mervlan/pull/61)** | `fix/nvram-inventory-tmp-cleanup` | Fixes unbounded `/tmp/mervlan_tmp/nvram_inventory.*` tmpfs RAM leak on short-lived callers (`heal_event.sh`, `post_apply_worker.sh`, `mervlan_manager.sh`) + conservative dead-PID/PID-reuse orphan pruning | Open — maintainer (`r80xcore`) noted it is going into the current testbuild and then into `dev` (ahead of #56). |
+
+### Post-Merge Checklist
+1. Keep local and `myfork` branches `fix/node-boot-fail-closed` and `fix/nvram-inventory-tmp-cleanup` intact until both PRs are merged/closed upstream.
+2. After `r80xcore/mervlan` merges `#61` and `#56` into `dev`, update MerVLAN on Main AP (`10.100.1.10`), run `sync_nodes.sh` to Node AP (`10.100.1.11`), and re-verify:
+   - `/jffs/scripts/services-start` still contains autonomous node `shield`/`manager`/`cron` blocks.
+   - `/jffs/scripts/firewall-start` dynamic `blueberry` `ebtables` safety net remains intact.
+   - `/tmp/mervlan_tmp/` no longer accumulates `nvram_inventory.*` files across 5-minute cron ticks.
+3. Once confirmed merged upstream, delete `fix/node-boot-fail-closed` and `fix/nvram-inventory-tmp-cleanup` locally and from `myfork`.
 EOF
